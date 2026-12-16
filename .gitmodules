@@ -1,0 +1,6 @@
+[submodule "src/main/c"]
+	path = src/main/c
+	url = https://github.com/TEOS-10/GSW-C.git
+[submodule "native/gsw-c"]
+	path = native/gsw-c
+	url = https://github.com/TEOS-10/GSW-C.git
