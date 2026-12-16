@@ -8,13 +8,34 @@
     <artifactId>gsw</artifactId>
     <version>3.06.16-0</version>
 
-    <name>Gibbs SeaWater (GSW) FFM Binding</name>
+    <name>Gibbs SeaWater (GSW) Java</name>
     <description>
-        Java bindings for the Gibbs SeaWater (GSW) Oceanographic Toolbox, implementing the
-        official TEOS-10 standard (Thermodynamic Equation of Seawater 2010). This library
-        utilizes the modern Java Foreign Function and Memory (FFM) API to wrap the native
-        GSW-C library with minimal overhead and zero JNI boilerplate.
+        Gibbs SeaWater (GSW) Oceanographic Toolbox, implementing the
+        official TEOS-10 standard (Thermodynamic Equation of Seawater 2010).
     </description>
+    <url>https://github.com/nasumilu/gsw</url>
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Michael Lucas</name>
+            <email>mlucas@nasumilu.io</email>
+            <organization>Nasumilu, LLC</organization>
+            <organizationUrl>https://nasumilu.io</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:ssh://git@github.com:nasumilu/gsw.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com:nasumilu/gsw.git</developerConnection>
+        <url>https://github.com/nasumilu/gsw</url>
+    </scm>
+
     <properties>
 
         <maven.compiler.release>25</maven.compiler.release>
@@ -32,26 +53,12 @@
         <version.build-helper-maven-plugin>3.9.0</version.build-helper-maven-plugin>
         <version.exec-maven-plugin>3.8.0</version.exec-maven-plugin>
         <version.maven-javadoc-plugin>3.12.0</version.maven-javadoc-plugin>
+        <version.maven-gpg-plugin>3.2.8</version.maven-gpg-plugin>
         <version.maven-compiler-plugin>3.16.0</version.maven-compiler-plugin>
         <version.maven-clean-plugin>3.5.0</version.maven-clean-plugin>
+        <version.maven-source-plugin>3.4.0</version.maven-source-plugin>
+        <version.central-publishing-maven-plugin>0.12.0</version.central-publishing-maven-plugin>
     </properties>
-
-    <licenses>
-        <license>
-            <name>MIT License</name>
-            <url>https://opensource.org</url>
-            <distribution>repo</distribution>
-        </license>
-    </licenses>
-
-    <developers>
-        <developer>
-            <name>Michael Lucas</name>
-            <email>mlucas@nasumilu.io</email>
-            <organization>Nasumilu, LLC</organization>
-            <organizationUrl>https://nasumilu.io</organizationUrl>
-        </developer>
-    </developers>
 
     <repositories>
         <repository>
@@ -198,7 +205,7 @@
                     <outputDirectory>${project.basedir}/docs</outputDirectory>
                     <windowtitle>GSW Java ${project.version}</windowtitle>
                     <doctitle>GSW Java ${project.version}</doctitle>
-                    <excludePackageNames>*.ffm:*.internal:io.nasumilu.compression.test</excludePackageNames>
+                    <excludePackageNames>*.ffm:*.internal</excludePackageNames>
                 </configuration>
                 <executions>
                     <execution>
@@ -218,7 +225,9 @@
                     <execution>
                         <id>zig-build-gsw</id>
                         <phase>generate-sources</phase>
-                        <goals><goal>exec</goal></goals>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
                         <configuration>
                             <workingDirectory>${native.dir}</workingDirectory>
                             <executable>${zig.bin}</executable>
@@ -233,7 +242,9 @@
                     <execution>
                         <id>jextract-gsw</id>
                         <phase>generate-sources</phase>
-                        <goals><goal>exec</goal></goals>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
                         <configuration>
                             <executable>${jextract.bin}</executable>
                             <arguments>
@@ -258,7 +269,9 @@
                     <execution>
                         <id>add-jextract-sources</id>
                         <phase>generate-sources</phase>
-                        <goals><goal>add-source</goal></goals>
+                        <goals>
+                            <goal>add-source</goal>
+                        </goals>
                         <configuration>
                             <sources>
                                 <source>${project.build.directory}/generated-sources/jextract</source>
@@ -275,7 +288,9 @@
                     <execution>
                         <id>copy-native-lib</id>
                         <phase>process-resources</phase>
-                        <goals><goal>copy-resources</goal></goals>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
                         <configuration>
                             <outputDirectory>${project.build.outputDirectory}/native/gsw</outputDirectory>
                             <resources>
@@ -294,5 +309,71 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>central-release</id>
+            <build>
+                <plugins>
+                    <!-- 1. Attach Sources JAR -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>${version.maven-source-plugin}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 2. Attach Javadocs JAR -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 3. Sign Artifacts with GPG -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>${version.maven-gpg-plugin}</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!-- 4. Publish to Sonatype Central Portal -->
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${version.central-publishing-maven-plugin}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>
