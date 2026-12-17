@@ -10,11 +10,13 @@
  * Java API for the Gibbs SeaWater (GSW) Oceanographic Toolbox.
  *
  * <p>
- * {@link GSW} is the only public type in this package. Construct one and call
- * its methods; each call evaluates the Thermodynamic Equation of Seawater 2010
- * (TEOS-10) through the bundled GSW-C library. The generated
- * {@code io.nasumilu.gsw.ffm} declarations are an implementation detail and
- * are not exported.
+ * {@link GSW} is the only public top-level type in this package. Construct one
+ * and call its methods; each call evaluates the Thermodynamic Equation of
+ * Seawater 2010 (TEOS-10) through the bundled GSW-C library. Downcalls to the
+ * native {@code gsw_*} routines stay inside {@code GSW} and are not exported.
+ * The nested records {@link GSW.SpecVolAlphaBeta},
+ * {@link GSW.SpecVolFirstDerivatives}, and
+ * {@link GSW.FrazilRatiosAdiabaticPoly} are part of the public API.
  *
  * <h2>Quantities and units</h2>
  *
@@ -54,7 +56,7 @@
  * <h2>75-term expression</h2>
  *
  * <p>
- * Density, specific volume, sound speed, the thermal expansion and haline
+ * Density, specific volume, sound speed, the thermal expansion and saline
  * contraction coefficients, cabbeling, the thermobaric coefficient, and the
  * pressure–height conversions use the 75-term expression for specific volume
  * in terms of SA, CT, and p (Roquet et al., 2015). That expression was fitted
@@ -77,13 +79,13 @@
  * <p>
  * A {@link GSW} instance may be shared across threads. Inputs are passed by
  * value, and each call that needs off-heap memory allocates a confined arena
- * for that call. The native routines are reentrant.
+ * for that call and releases it before the call returns. The native routines
+ * are reentrant.
  *
  * <p>
- * {@link GSW#specvolAlphaBeta(java.util.stream.Stream)} is the exception:
- * the returned stream owns an arena. Close the stream, preferably with
- * try-with-resources, or the native memory is released only when the stream
- * is closed.
+ * {@link GSW#specvolAlphaBeta(java.util.stream.Stream)} maps each triple
+ * through the scalar method. The returned stream does not retain native
+ * memory.
  *
  * <h2>Salinity</h2>
  *
@@ -140,19 +142,19 @@
  *   <li>{@link GSW#sigma3(double, double)} — potential density anomaly at 3000 dbar</li>
  *   <li>{@link GSW#sigma4(double, double)} — potential density anomaly at 4000 dbar</li>
  *   <li>{@link GSW#alpha(double, double, double)} — thermal expansion coefficient with respect to CT (1/K)</li>
- *   <li>{@link GSW#beta(double, double, double)} — haline contraction coefficient at constant CT (kg/g)</li>
+ *   <li>{@link GSW#beta(double, double, double)} — saline contraction coefficient at constant CT (kg/g)</li>
  *   <li>{@link GSW#specvolAlphaBeta(double, double, double)} — specific volume, alpha, and beta for one sample</li>
  *   <li>{@link GSW#specvolAlphaBeta(double[][])} — the same three quantities for each row of an {@code [n][3]} matrix</li>
- *   <li>{@link GSW#specvolAlphaBeta(java.util.stream.Stream)} — the same three quantities for a stream of {@code [sa, ct, p]} triples. Close the stream</li>
+ *   <li>{@link GSW#specvolAlphaBeta(java.util.stream.Stream)} — the same three quantities for a stream of {@code [sa, ct, p]} triples. Each element uses its own confined arena</li>
  *   <li>{@link GSW#specvolFirstDerivatives(double, double, double)} — partial derivatives of specific volume. The pressure derivative is per pascal, not per decibar</li>
  *   <li>{@link GSW#specvolAnomStandard(double, double, double)} — specific-volume anomaly relative to SA = 35.16504 g/kg and CT = 0 °C</li>
  *   <li>{@link GSW#soundSpeed(double, double, double)} — speed of sound (m/s)</li>
  *   <li>{@link GSW#adiabaticLapseRateFromCt(double, double, double)} — adiabatic lapse rate (K/dbar)</li>
  *   <li>{@link GSW#cabbeling(double, double, double)} — cabbeling coefficient (1/K²)</li>
  *   <li>{@link GSW#thermobaric(double, double, double)} — thermobaric coefficient (1/(K·Pa))</li>
- *   <li>{@link GSW#nsquared(double[], double[], double[], double[])} — buoyancy frequency squared (N²) between bottles, with a latitude for each bottle</li>
- *   <li>{@link GSW#nsquared(double[], double[], double[], double)} — N² for a cast at one latitude</li>
- *   <li>{@link GSW#nsquared(double[], double[], double[])} — N² using a constant gravitational acceleration of 9.8 m/s²</li>
+ *   <li>{@link GSW#nsquared(double[], double[], double[], double[])} — buoyancy frequency squared (N²) between bottles. Pass one latitude per bottle. {@code gsw_nsquared} reads a latitude at every level</li>
+ *   <li>{@link GSW#nsquared(double[], double[], double[], double)} — passes that latitude as a one-element array. A longer cast reads past that buffer</li>
+ *   <li>{@link GSW#nsquared(double[], double[], double[])} — passes an empty latitude array, which the native routine reads past. GSW-C does not apply a constant gravitational acceleration when latitude is omitted</li>
  * </ul>
  *
  * <h2>Ice and vertical interpolation</h2>

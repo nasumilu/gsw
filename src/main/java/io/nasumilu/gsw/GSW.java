@@ -28,8 +28,8 @@ import java.util.stream.Stream;
  *
  * <p>
  * Java bindings for the <b>Gibbs SeaWater (GSW) Oceanographic Toolbox</b>, providing access to
- * the Thermodynamic Equation Of Seawater - 2010 (TEOS-10) standard for the properties of
- * seawater, ice, and humid air.
+ * seawater and frazil-ice properties from the Thermodynamic Equation of Seawater 2010
+ * (TEOS-10). Humid-air routines from the upstream toolbox are not exposed.
  *
  * <h2>Overview</h2>
  *
@@ -38,12 +38,13 @@ import java.util.stream.Stream;
  * calculations including:
  *
  * <ul>
- *   <li><b>Salinity conversions</b>: Practical Salinity (SP), Absolute Salinity (SA), Reference Salinity (SR)</li>
- *   <li><b>Temperature conversions</b>: Conservative Temperature (CT), in-situ temperature, potential temperature</li>
- *   <li><b>Density calculations</b>: in-situ density, potential density, sigma values</li>
- *   <li><b>Thermodynamic properties</b>: specific volume, sound speed, thermal expansion, haline contraction</li>
- *   <li><b>Vertical stability</b>: buoyancy frequency (N²), adiabatic lapse rate</li>
- *   <li><b>Pressure-depth conversions</b>: sea pressure from height and vice versa</li>
+ *   <li><b>Salinity conversions</b>: Practical Salinity (SP), Absolute Salinity (SA), Reference Salinity (SR), Preformed Salinity, Knudsen Salinity, and conductivity</li>
+ *   <li><b>Temperature and entropy</b>: Conservative Temperature (CT), in-situ temperature, potential temperature, and specific entropy. Specific enthalpy is an input to {@link #ctFromEnthalpy}</li>
+ *   <li><b>Density calculations</b>: in-situ density and potential-density anomalies</li>
+ *   <li><b>Thermodynamic properties</b>: specific volume, sound speed, thermal expansion, saline contraction, cabbeling, and the thermobaric coefficient</li>
+ *   <li><b>Vertical stability</b>: buoyancy frequency (N²) and the adiabatic lapse rate</li>
+ *   <li><b>Pressure and height</b>: sea pressure from height and the reverse, and gravitational acceleration</li>
+ *   <li><b>Ice and casts</b>: frazil-ice properties, and linear and Reiniger and Ross interpolation</li>
  * </ul>
  *
  * <p>
@@ -59,7 +60,7 @@ import java.util.stream.Stream;
  * var gsw = new GSW();
  * double sp = 36.2;  // Practical Salinity
  * double t = 26.5;  // in-situ temperature
- * double z = -100;   // Depth in meters (m)
+ * double z = -100;   // height (m); negative in the ocean
  * double lng = -85.0;// Longitude
  * double lat = 25.0; // Latitude
  *
@@ -812,7 +813,7 @@ public final class GSW {
      * @param sa Absolute Salinity (g/kg)
      * @param h  specific enthalpy (J/kg)
      * @param p  sea pressure (dbar)
-     * @return the Conservative Temperature (°C, ITS-90)
+     * @return the Conservative Temperature (°C)
      */
     public double ctFromEnthalpy(double sa, double h, double p) {
         final class Holder {
@@ -1093,6 +1094,11 @@ public final class GSW {
      * <p>
      * <b>NOTE:</b> The underlying 75-term equation has been fitted in a restricted range of parameter
      * space and is most accurate inside the "oceanographic funnel" described in McDougall et al. (2003).
+     *
+     * <p>
+     * Each element is evaluated by {@link #specvolAlphaBeta(double, double, double)},
+     * which allocates a confined arena for that call and releases it before
+     * returning. The stream does not retain native memory.
      *
      * @param saCtP a stream of {@code double[]} arrays, where each element contains:
      *              <ul>
@@ -1406,12 +1412,21 @@ public final class GSW {
      * @param sa  array of Absolute Salinity values (g/kg), size [n]
      * @param ct  array of Conservative Temperature values (°C), size [n]
      * @param p   array of sea pressure values (dbar), size [n]
-     * @param lat latitude in decimal degrees (north is positive)
+     * @param lat latitude in decimal degrees, north positive. {@code gsw_nsquared}
+     *            reads one latitude per bottle. Pass length {@code n}. Length
+     *            {@code 1} and length {@code 0} are accepted by this method and
+     *            forwarded as-is. The native routine does not expand a single
+     *            latitude, and it does not treat an empty array as a constant
+     *            gravitational acceleration.
      * @return a two-element array containing:
      * <ul>
      *   <li>{@code n2}: the buoyancy frequency squared (1/s²), size [n-1]</li>
      *   <li>{@code p_mid}: the mid-pressure between bottles (dbar)</li>
      * </ul>
+     * @throws IllegalArgumentException if {@code sa}, {@code ct}, and {@code p}
+     *                                  differ in length, or if {@code lat} is
+     *                                  neither empty, a single element, nor the
+     *                                  same length as the cast
      */
     public double[][] nsquared(double[] sa, double[] ct, double[] p, double[] lat) {
         final class Holder {
@@ -1453,7 +1468,14 @@ public final class GSW {
 
     /**
      * Calculates the buoyancy frequency squared (N²) and associated vertical midpoints
-     * from hydrographic profiles at a constant sea surface latitude.
+     * from hydrographic profiles at one latitude.
+     *
+     * <p>
+     * The latitude is passed as a one-element array.
+     * {@code gsw_nsquared} reads a latitude at every bottle, so a longer cast
+     * reads past that buffer. Pass
+     * {@link #nsquared(double[], double[], double[], double[])} with one
+     * latitude per bottle.
      *
      * <p>
      * This function uses the computationally efficient 75-term expression for specific volume
@@ -1479,16 +1501,19 @@ public final class GSW {
 
     /**
      * Calculates the buoyancy frequency squared (N²) and associated vertical midpoints
-     * from hydrographic profiles, using a default or omitted latitude configuration.
+     * from hydrographic profiles, passing an empty latitude array to
+     * {@code gsw_nsquared}.
      *
      * <p>
      * This function uses the computationally efficient 75-term expression for specific volume
      * in terms of SA, CT, and p (Roquet et al., 2015).
      *
      * <p>
-     * <b>NOTE:</b> Passing an empty latitude array triggers the internal calculation to assume a constant
-     * gravitational acceleration (<i>g</i> = 9.8 m/s²), bypassing latitude-dependent
-     * Coriolis or local gravity modifications.
+     * <b>NOTE:</b> The native routine reads a latitude at every bottle, so this
+     * overload reads past the empty buffer. It does not substitute the
+     * constant 9.7963 m/s² (Griffies, 2004) that the MATLAB and Python
+     * toolboxes use when latitude is omitted. Pass a latitude profile to
+     * {@link #nsquared(double[], double[], double[], double[])}.
      *
      * <p>
      * <b>NOTE:</b> The underlying 75-term equation has been fitted in a restricted range of parameter

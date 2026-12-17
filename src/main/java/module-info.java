@@ -13,11 +13,11 @@ import org.jspecify.annotations.NullMarked;
  * <a href="https://www.teos-10.org/">Gibbs SeaWater (GSW) Oceanographic Toolbox</a>.
  *
  * <p>
- * The toolbox implements the Thermodynamic Equation of Seawater 2010 (TEOS-10)
- * for seawater, ice, and humid air. This module publishes that toolbox as
- * {@link io.nasumilu.gsw.GSW}. The jextract-generated declarations that call
- * the native {@code gsw_*} routines live in {@code io.nasumilu.gsw.ffm} and
- * are not exported.
+ * The toolbox implements the Thermodynamic Equation of Seawater 2010 (TEOS-10).
+ * This module publishes the seawater and frazil-ice routines as
+ * {@link io.nasumilu.gsw.GSW}. Downcalls to the native {@code gsw_*} symbols
+ * stay inside that class and are not exported. Humid-air routines from the
+ * upstream toolbox are not part of this module.
  *
  * <h2>Required modules</h2>
  *
