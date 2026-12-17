@@ -85,7 +85,7 @@ zig build test    # upstream gsw_check on the host
 <dependency>
     <groupId>io.nasumilu</groupId>
     <artifactId>gsw</artifactId>
-    <version>3.06.16-0</version>
+    <version>4.0.0</version> <!-- or latest release -->
 </dependency>
 ```
 
