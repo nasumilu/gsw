@@ -6,7 +6,7 @@
 
     <groupId>io.nasumilu</groupId>
     <artifactId>gsw</artifactId>
-    <version>3.06.16-0</version>
+    <version>3.07.0</version>
 
     <name>Gibbs SeaWater (GSW) Java</name>
     <description>
@@ -42,7 +42,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <native.dir>${project.basedir}/native</native.dir>
         <zig.bin>zig</zig.bin>
-        <jextract.bin>jextract</jextract.bin>
 
         <version.jspecify>1.0.1</version.jspecify>
         <version.netcdf>5.11.1</version.netcdf>
@@ -50,7 +49,6 @@
 
         <version.maven-resources-plugin>3.5.0</version.maven-resources-plugin>
         <version.maven-surefire-plugin>3.7.0</version.maven-surefire-plugin>
-        <version.build-helper-maven-plugin>3.9.0</version.build-helper-maven-plugin>
         <version.exec-maven-plugin>3.8.0</version.exec-maven-plugin>
         <version.maven-javadoc-plugin>3.12.0</version.maven-javadoc-plugin>
         <version.maven-gpg-plugin>3.2.8</version.maven-gpg-plugin>
@@ -103,11 +101,7 @@
 
         <testResources>
             <testResource>
-                <directory>${project.basedir}/src/test/resources</directory>
-            </testResource>
-            <testResource>
                 <directory>${native.dir}/gsw-c</directory>
-                <filtering>false</filtering>
                 <includes>
                     <include>gsw_data_v3_0.nc</include>
                 </includes>
@@ -132,7 +126,6 @@
                                 <filesets>
                                     <fileset>
                                         <directory>${project.basedir}/docs/apidocs</directory>
-                                        <followSymlinks>false</followSymlinks>
                                     </fileset>
                                 </filesets>
                             </configuration>
@@ -144,15 +137,6 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${version.maven-compiler-plugin}</version>
-                    <configuration>
-                        <release>${maven.compiler.release}</release>
-                    </configuration>
-                </plugin>
-
-                <plugin>
-                    <groupId>org.codehaus.mojo</groupId>
-                    <artifactId>build-helper-maven-plugin</artifactId>
-                    <version>${version.build-helper-maven-plugin}</version>
                 </plugin>
 
                 <plugin>
@@ -172,11 +156,7 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${version.maven-surefire-plugin}</version>
                     <configuration>
-                        <argLine>
-                            --enable-native-access=nasumilu.gsw
-                            --add-exports org.junit.platform.commons/org.junit.platform.commons.util=ALL-UNNAMED
-                            --add-reads nasumilu.gsw=ALL-UNNAMED
-                        </argLine>
+                        <argLine>--enable-native-access=nasumilu.gsw</argLine>
                     </configuration>
                 </plugin>
 
@@ -186,8 +166,6 @@
                     <version>${version.maven-javadoc-plugin}</version>
                     <configuration>
                         <release>${maven.compiler.release}</release>
-                        <encoding>${project.build.sourceEncoding}</encoding>
-                        <excludePackageNames>*.ffm:*.internal</excludePackageNames>
                         <doclint>all,-missing</doclint>
                         <quiet>true</quiet>
                     </configuration>
@@ -200,12 +178,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-javadoc-plugin</artifactId>
-                <inherited>false</inherited>
                 <configuration>
                     <outputDirectory>${project.basedir}/docs</outputDirectory>
                     <windowtitle>GSW Java ${project.version}</windowtitle>
                     <doctitle>GSW Java ${project.version}</doctitle>
-                    <excludePackageNames>*.ffm:*.internal</excludePackageNames>
                 </configuration>
                 <executions>
                     <execution>
@@ -236,46 +212,6 @@
                                 <argument>--prefix</argument>
                                 <argument>${project.build.directory}/native-out</argument>
                             </arguments>
-                        </configuration>
-                    </execution>
-
-                    <execution>
-                        <id>jextract-gsw</id>
-                        <phase>generate-sources</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>${jextract.bin}</executable>
-                            <arguments>
-                                <argument>--output</argument>
-                                <argument>${project.build.directory}/generated-sources/jextract</argument>
-                                <argument>--target-package</argument>
-                                <argument>io.nasumilu.gsw.ffm</argument>
-                                <argument>-I</argument>
-                                <argument>${native.dir}/gsw-c</argument>
-                                <argument>@${native.dir}/includes.txt</argument>
-                                <argument>${native.dir}/gsw-c/gswteos-10.h</argument>
-                            </arguments>
-                        </configuration>
-                    </execution>
-                </executions>
-            </plugin>
-
-            <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>build-helper-maven-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <id>add-jextract-sources</id>
-                        <phase>generate-sources</phase>
-                        <goals>
-                            <goal>add-source</goal>
-                        </goals>
-                        <configuration>
-                            <sources>
-                                <source>${project.build.directory}/generated-sources/jextract</source>
-                            </sources>
                         </configuration>
                     </execution>
                 </executions>
@@ -315,7 +251,6 @@
             <id>central-release</id>
             <build>
                 <plugins>
-                    <!-- 1. Attach Sources JAR -->
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
@@ -330,7 +265,6 @@
                         </executions>
                     </plugin>
 
-                    <!-- 2. Attach Javadocs JAR -->
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-javadoc-plugin</artifactId>
@@ -344,7 +278,6 @@
                         </executions>
                     </plugin>
 
-                    <!-- 3. Sign Artifacts with GPG -->
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-gpg-plugin</artifactId>
@@ -360,7 +293,6 @@
                         </executions>
                     </plugin>
 
-                    <!-- 4. Publish to Sonatype Central Portal -->
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>

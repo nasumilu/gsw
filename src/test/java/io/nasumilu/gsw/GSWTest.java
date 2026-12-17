@@ -222,7 +222,6 @@ public class GSWTest {
     @DisplayName("Practical Salinity (SP) from Absolute Salinity (SA)")
     public void spFromSa(double expected, double sa, double p, double lng, double lat, double ca) {
         double results = gsw.spFromSa(sa, p, lng, lat);
-        IO.println("%s, %s, %s, %s, %s, %s".formatted(expected, sa, p, lng, lat, ca));
         assertFromCalculatedAbsolute(expected, results, ca, sa, p);
     }
 

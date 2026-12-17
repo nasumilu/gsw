@@ -8,13 +8,12 @@
 
 package io.nasumilu.gsw;
 
-import io.nasumilu.gsw.ffm.gswteos_10_h;
+//import io.nasumilu.gsw.ffm.gswteos_10_h;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.foreign.Arena;
-import java.lang.foreign.MemorySegment;
-import java.lang.foreign.ValueLayout;
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -131,6 +130,10 @@ public final class GSW {
 
     private static final Logger LOG = Logger.getLogger(GSW.class.getName());
 
+    private static final Linker LINKER = Linker.nativeLinker();
+    private static final SymbolLookup LOOKUP = SymbolLookup.loaderLookup();
+
+
     /**
      * Sentinel returned when the native library cannot evaluate a result.
      *
@@ -150,7 +153,9 @@ public final class GSW {
      */
     public static final double GSW_INVALID_VALUE = 9e15;
 
-    /** Libraries already extracted and passed to {@link System#load} in this JVM. */
+    /**
+     * Libraries already extracted and passed to {@link System#load} in this JVM.
+     */
     private static final Set<String> LOADED = ConcurrentHashMap.newKeySet();
 
     /**
@@ -172,11 +177,11 @@ public final class GSW {
      * The JVM must be started with {@code --enable-native-access=nasumilu.gsw}.
      * Instances are safe to share across threads; see the class documentation.
      *
-     * @throws UnsatisfiedLinkError if the operating system or architecture is
-     *         not supported, the bundled library resource is missing, or
-     *         {@link System#load(String)} rejects the extracted file
+     * @throws UnsatisfiedLinkError        if the operating system or architecture is
+     *                                     not supported, the bundled library resource is missing, or
+     *                                     {@link System#load(String)} rejects the extracted file
      * @throws ExceptionInInitializerError if the bundled library cannot be
-     *         copied to a temporary file
+     *                                     copied to a temporary file
      */
     public GSW() {
         loadLib(GSW.class, "/native/gsw", "gswteos-10", System::load);
@@ -254,6 +259,22 @@ public final class GSW {
         };
     }
 
+    private static MethodHandle downcall(String name, MemoryLayout ret, MemoryLayout... args) {
+        return Linker.nativeLinker().downcallHandle(
+                SymbolLookup.loaderLookup().findOrThrow(name),
+                FunctionDescriptor.of(ret, args),
+                Linker.Option.critical(false)
+        );
+    }
+
+    private static MethodHandle voidDowncall(String name, MemoryLayout... args) {
+        return Linker.nativeLinker().downcallHandle(
+                SymbolLookup.loaderLookup().findOrThrow(name),
+                FunctionDescriptor.ofVoid(args),
+                Linker.Option.critical(false)
+        );
+    }
+
     /**
      * Calculates the speed of sound in seawater using the computationally
      * efficient 75-term expression for specific volume in terms of SA, CT, and
@@ -270,7 +291,18 @@ public final class GSW {
      * @return the speed of sound in seawater (m/s)
      */
     public double soundSpeed(double sa, double ct, double p) {
-        return io.nasumilu.gsw.ffm.gswteos_10_h.gsw_sound_speed(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sound_speed",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -286,7 +318,18 @@ public final class GSW {
      * @return the Conservative Temperature (°C)
      */
     public double ctFromT(double sa, double t, double p) {
-        return gswteos_10_h.gsw_ct_from_t(sa, t, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_ct_from_t",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, t, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -303,7 +346,18 @@ public final class GSW {
      * @return the Absolute Salinity (g/kg)
      */
     public double saFromSP(double sp, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sa_from_sp(sp, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sa_from_sp",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sp, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -326,7 +380,18 @@ public final class GSW {
      * @return the Practical Salinity (PSS-78, unitless)
      */
     public double spFromC(double c, double t, double p) {
-        return gswteos_10_h.gsw_sp_from_c(c, t, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_from_c",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(c, t, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -359,7 +424,18 @@ public final class GSW {
      * @return the conductivity (mS/cm)
      */
     public double cFromSp(double sp, double t, double p) {
-        return gswteos_10_h.gsw_c_from_sp(sp, t, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_c_from_sp",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sp, t, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -372,7 +448,18 @@ public final class GSW {
      * @return practical salinity (unitless)
      */
     public double spFromSk(double sk) {
-        return gswteos_10_h.gsw_sp_from_sk(sk);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_from_sk",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sk);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -402,7 +489,18 @@ public final class GSW {
      * @return the sea pressure (dbar)
      */
     public double pFromZ(double z, double lat, double geoStrfDynHeight, double seaSurfaceGeopotential) {
-        return gswteos_10_h.gsw_p_from_z(z, lat, geoStrfDynHeight, seaSurfaceGeopotential);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_p_from_z",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(z, lat, geoStrfDynHeight, seaSurfaceGeopotential);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -451,7 +549,18 @@ public final class GSW {
      * @return the height (m), which is <b>negative</b> in the ocean
      */
     public double zFromP(double p, double lat, double geoStrfDynHeight, double seaSurfaceGeopotential) {
-        return gswteos_10_h.gsw_z_from_p(p, lat, geoStrfDynHeight, seaSurfaceGeopotential);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_z_from_p",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(p, lat, geoStrfDynHeight, seaSurfaceGeopotential);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -471,7 +580,18 @@ public final class GSW {
      * @return the height (m), which is <b>negative</b> in the ocean
      */
     public double zFromP(double p, double lat) {
-        return gswteos_10_h.gsw_z_from_p(p, lat, 0, 0);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_z_from_p",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(p, lat, 0.0, 0.0);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -484,7 +604,18 @@ public final class GSW {
      * @return the Preformed Salinity (g/kg)
      */
     public double sstarFromSa(double sa, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sstar_from_sa(sa, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sstar_from_sa",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -500,7 +631,18 @@ public final class GSW {
      * @return the Practical Salinity (PSS-78, unitless)
      */
     public double spFromSalinometer(double rt, double t) {
-        return gswteos_10_h.gsw_sp_salinometer(rt, t);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_salinometer",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(rt, t);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -513,7 +655,18 @@ public final class GSW {
      * @return the Absolute Salinity (g/kg)
      */
     public double saFromSstar(double sstar, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sa_from_sstar(sstar, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sa_from_sstar",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sstar, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -526,7 +679,18 @@ public final class GSW {
      * @return the Practical Salinity (PSS-78, unitless)
      */
     public double spFromSstar(double sstar, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sp_from_sstar(sstar, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_from_sstar",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sstar, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -543,7 +707,18 @@ public final class GSW {
      * @return the potential temperature (°C)
      */
     public double ptFromCt(double sa, double ct) {
-        return gswteos_10_h.gsw_pt_from_ct(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_pt_from_ct",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -555,7 +730,18 @@ public final class GSW {
      * @return the in-situ temperature (°C, ITS-90)
      */
     public double tFromCt(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_t_from_ct(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_t_from_ct",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -567,7 +753,18 @@ public final class GSW {
      * @return the Conservative Temperature (°C)
      */
     public double ctFromPt(double sa, double pt) {
-        return gswteos_10_h.gsw_ct_from_pt(sa, pt);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_ct_from_pt",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, pt);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -584,7 +781,18 @@ public final class GSW {
      * @return the potential temperature (°C)
      */
     public double ptFromT(double sa, double t, double p, double pRef) {
-        return gswteos_10_h.gsw_pt_from_t(sa, t, p, pRef);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_pt_from_t",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, t, p, pRef);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -602,7 +810,18 @@ public final class GSW {
      * @return the potential temperature (°C)
      */
     public double pt0FromT(double sa, double t, double p) {
-        return gswteos_10_h.gsw_pt0_from_t(sa, t, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_pt0_from_t",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, t, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -623,7 +842,18 @@ public final class GSW {
      * @return the Conservative Temperature (°C, ITS-90)
      */
     public double ctFromEnthalpy(double sa, double h, double p) {
-        return gswteos_10_h.gsw_ct_from_enthalpy(sa, h, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_ct_from_enthalpy",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, h, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -634,7 +864,18 @@ public final class GSW {
      * @return the Conservative Temperature (°C)
      */
     public double ctFromEntropy(double sa, double entropy) {
-        return gswteos_10_h.gsw_ct_from_entropy(sa, entropy);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_ct_from_entropy",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, entropy);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -655,7 +896,18 @@ public final class GSW {
      * @return the Absolute Salinity (g/kg)
      */
     public double saFromRho(double rho, double ct, double p) {
-        return gswteos_10_h.gsw_sa_from_rho(rho, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sa_from_rho",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(rho, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -668,7 +920,18 @@ public final class GSW {
      * @return the Practical Salinity (PSS-78, unitless)
      */
     public double spFromSa(double sa, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sp_from_sa(sa, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_from_sa",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -682,7 +945,18 @@ public final class GSW {
      * @return the Practical Salinity (PSS-78, unitless)
      */
     public double spFromSr(double sr) {
-        return gswteos_10_h.gsw_sp_from_sr(sr);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sp_from_sr",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sr);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -696,7 +970,18 @@ public final class GSW {
      * @return the Reference Salinity (g/kg)
      */
     public double srFromSP(double sp) {
-        return gswteos_10_h.gsw_sr_from_sp(sp);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sr_from_sp",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sp);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -709,7 +994,21 @@ public final class GSW {
      * @return the Preformed Salinity (g/kg)
      */
     public double sstarFromSp(double sp, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_sstar_from_sp(sp, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sstar_from_sp",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sp, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -721,7 +1020,20 @@ public final class GSW {
      * @return the adiabatic lapse rate (K/dbar)
      */
     public double adiabaticLapseRateFromCt(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_adiabatic_lapse_rate_from_ct(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_adiabatic_lapse_rate_from_ct",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -737,7 +1049,21 @@ public final class GSW {
      * @return the Absolute Salinity Anomaly (g/kg)
      */
     public double deltaSaFromSp(double sp, double p, double lng, double lat) {
-        return gswteos_10_h.gsw_deltasa_from_sp(sp, p, lng, lat);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_deltasa_from_sp",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sp, p, lng, lat);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -748,7 +1074,19 @@ public final class GSW {
      * @return the specific entropy (J/(kg·K))
      */
     public double entropyFromPt(double sa, double pt) {
-        return gswteos_10_h.gsw_entropy_from_pt(sa, pt);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_entropy_from_pt",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, pt);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -760,7 +1098,20 @@ public final class GSW {
      * @return the specific entropy (J/(kg·K))
      */
     public double entropyFromT(double sa, double t, double p) {
-        return gswteos_10_h.gsw_entropy_from_t(sa, t, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_entropy_from_t",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, t, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -771,7 +1122,19 @@ public final class GSW {
      * @return the potential temperature (°C)
      */
     public double ptFromEntropy(double sa, double entropy) {
-        return gswteos_10_h.gsw_pt_from_entropy(sa, entropy);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_pt_from_entropy",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, entropy);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -792,7 +1155,20 @@ public final class GSW {
      * @return the thermal expansion coefficient with respect to Conservative Temperature (1/K)
      */
     public double alpha(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_alpha(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_alpha",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -813,7 +1189,20 @@ public final class GSW {
      * @return the saline contraction coefficient at constant Conservative Temperature (kg/g)
      */
     public double beta(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_beta(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_beta",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -839,13 +1228,27 @@ public final class GSW {
      * </ul>
      */
     public double[] specvolAlphaBeta(double sa, double ct, double p) {
+
+        final class Holder {
+            static final MethodHandle MH = voidDowncall(
+                    "gsw_specvol_alpha_beta",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS
+            );
+        }
+
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment specvolSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment alphaSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment betaSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
-
-            gswteos_10_h.gsw_specvol_alpha_beta(sa, ct, p, specvolSeg, alphaSeg, betaSeg);
+            Holder.MH.invokeExact(sa, ct, p, specvolSeg, alphaSeg, betaSeg);
             return new double[]{specvolSeg.get(ValueLayout.JAVA_DOUBLE, 0), alphaSeg.get(ValueLayout.JAVA_DOUBLE, 0), betaSeg.get(ValueLayout.JAVA_DOUBLE, 0)};
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
     }
 
@@ -868,11 +1271,11 @@ public final class GSW {
      * try-with-resources block or an explicit {@code .close()} invocation.
      *
      * @param saCtP a stream of {@code double[]} arrays, where each array element contains:
-     * <ul>
-     *   <li>Index 0: Absolute Salinity (g/kg)</li>
-     *   <li>Index 1: Conservative Temperature (°C)</li>
-     *   <li>Index 2: sea pressure (dbar)</li>
-     * </ul>
+     *              <ul>
+     *                <li>Index 0: Absolute Salinity (g/kg)</li>
+     *                <li>Index 1: Conservative Temperature (°C)</li>
+     *                <li>Index 2: sea pressure (dbar)</li>
+     *              </ul>
      * @return a stream of computed {@code double[]} result arrays, where each array contains:
      * <ul>
      *   <li>Index 0: specific volume (m³/kg)</li>
@@ -881,14 +1284,8 @@ public final class GSW {
      * </ul>
      */
     public Stream<double[]> specvolAlphaBeta(Stream<double[]> saCtP) {
-        Arena arena = Arena.ofConfined();
-        MemorySegment specvolSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
-        MemorySegment alphaSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
-        MemorySegment betaSeg = arena.allocate(ValueLayout.JAVA_DOUBLE);
-        return saCtP.onClose(arena::close).map(value -> {
-            gswteos_10_h.gsw_specvol_alpha_beta(value[0], value[1], value[2], specvolSeg, alphaSeg, betaSeg);
-            return new double[]{specvolSeg.get(ValueLayout.JAVA_DOUBLE, 0), alphaSeg.get(ValueLayout.JAVA_DOUBLE, 0), betaSeg.get(ValueLayout.JAVA_DOUBLE, 0)};
-        });
+
+        return saCtP.map(value -> this.specvolAlphaBeta(value[0], value[1], value[2]));
     }
 
 
@@ -906,11 +1303,11 @@ public final class GSW {
      * space and is most accurate inside the "oceanographic funnel" described in McDougall et al. (2003).
      *
      * @param saCtP a 2D array matrix of shape [n][3], where each nested row element contains:
-     * <ul>
-     *   <li>Index 0: Absolute Salinity (g/kg)</li>
-     *   <li>Index 1: Conservative Temperature (°C)</li>
-     *   <li>Index 2: sea pressure (dbar)</li>
-     * </ul>
+     *              <ul>
+     *                <li>Index 0: Absolute Salinity (g/kg)</li>
+     *                <li>Index 1: Conservative Temperature (°C)</li>
+     *                <li>Index 2: sea pressure (dbar)</li>
+     *              </ul>
      * @return a 2D result matrix of shape [n][3], where each nested row contains:
      * <ul>
      *   <li>Index 0: specific volume (m³/kg)</li>
@@ -919,9 +1316,8 @@ public final class GSW {
      * </ul>
      */
     public double[][] specvolAlphaBeta(double[][] saCtP) {
-        try (Stream<double[]> stream = this.specvolAlphaBeta(Arrays.stream(saCtP))) {
-            return stream.toArray(double[][]::new);
-        }
+        Stream<double[]> stream = this.specvolAlphaBeta(Arrays.stream(saCtP));
+        return stream.toArray(double[][]::new);
     }
 
     /**
@@ -950,12 +1346,26 @@ public final class GSW {
      * </ul>
      */
     public double[] specvolFirstDerivatives(double sa, double ct, double p) {
+        final class Holder {
+            static final MethodHandle MH = voidDowncall(
+                    "gsw_specvol_first_derivatives",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS
+            );
+        }
+
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment vSA = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment vCT = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment vP = arena.allocate(ValueLayout.JAVA_DOUBLE);
-            gswteos_10_h.gsw_specvol_first_derivatives(sa, ct, p, vSA, vCT, vP);
+            Holder.MH.invokeExact(sa, ct, p, vSA, vCT, vP);
             return new double[]{vSA.get(ValueLayout.JAVA_DOUBLE, 0), vCT.get(ValueLayout.JAVA_DOUBLE, 0), vP.get(ValueLayout.JAVA_DOUBLE, 0)};
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
     }
 
@@ -979,7 +1389,18 @@ public final class GSW {
      * @return the standard-specific volume anomaly (m³/kg)
      */
     public double specvolAnomStandard(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_specvol_anom_standard(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_specvol_anom_standard",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1003,7 +1424,18 @@ public final class GSW {
      * @return the in-situ density (kg/m³)
      */
     public double rho(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_rho(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_rho",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1023,7 +1455,18 @@ public final class GSW {
      * @return the potential density anomaly (kg/m³)
      */
     public double sigma0(double sa, double ct) {
-        return gswteos_10_h.gsw_sigma0(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sigma0",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1043,7 +1486,18 @@ public final class GSW {
      * @return the potential density anomaly (kg/m³)
      */
     public double sigma1(double sa, double ct) {
-        return gswteos_10_h.gsw_sigma1(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sigma1",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1063,7 +1517,18 @@ public final class GSW {
      * @return the potential density anomaly (kg/m³)
      */
     public double sigma2(double sa, double ct) {
-        return gswteos_10_h.gsw_sigma2(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sigma2",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1083,7 +1548,18 @@ public final class GSW {
      * @return the potential density anomaly (kg/m³)
      */
     public double sigma3(double sa, double ct) {
-        return gswteos_10_h.gsw_sigma3(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sigma3",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1103,7 +1579,18 @@ public final class GSW {
      * @return the potential density anomaly (kg/m³)
      */
     public double sigma4(double sa, double ct) {
-        return gswteos_10_h.gsw_sigma4(sa, ct);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_sigma4",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1123,7 +1610,18 @@ public final class GSW {
      * @return the cabbeling coefficient of seawater with respect to Conservative Temperature (1/K²)
      */
     public double cabbeling(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_cabbeling(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_cabbeling",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1144,7 +1642,18 @@ public final class GSW {
      * @return the thermobaric coefficient with respect to Conservative Temperature (1/(K·Pa))
      */
     public double thermobaric(double sa, double ct, double p) {
-        return gswteos_10_h.gsw_thermobaric(sa, ct, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_thermobaric",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(sa, ct, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1180,6 +1689,14 @@ public final class GSW {
      * </ul>
      */
     public double[][] nsquared(double[] sa, double[] ct, double[] p, double[] lat) {
+        final class Holder {
+            static final MethodHandle MH = voidDowncall(
+                    "gsw_nsquared",
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS,
+                    ValueLayout.ADDRESS
+            );
+        }
         if (sa.length != ct.length || sa.length != p.length) {
             throw new IllegalArgumentException("sa, ct, and p must have the same length");
         }
@@ -1199,12 +1716,13 @@ public final class GSW {
 
             MemorySegment n2Seg = arena.allocate(ValueLayout.JAVA_DOUBLE, nz - 1);
             MemorySegment pMidSeg = arena.allocate(ValueLayout.JAVA_DOUBLE, nz - 1);
-            gswteos_10_h.gsw_nsquared(saSeg, ctSeg, pSeg, latSeg, nz, n2Seg, pMidSeg);
-
+            Holder.MH.invokeExact(saSeg, ctSeg, pSeg, latSeg, nz, n2Seg, pMidSeg);
             MemorySegment.copy(n2Seg, ValueLayout.JAVA_DOUBLE, 0, n2Result, 0, nz - 1);
             MemorySegment.copy(pMidSeg, ValueLayout.JAVA_DOUBLE, 0, pMidResult, 0, nz - 1);
+            return new double[][]{n2Result, pMidResult};
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
-        return new double[][]{n2Result, pMidResult};
     }
 
 
@@ -1284,16 +1802,26 @@ public final class GSW {
      */
     public double[] frazilRatiosAdiabaticPoly(double sa, double p, double wIh) {
 
+        final class Holder {
+            static final MethodHandle MH = voidDowncall(
+                    "gsw_frazil_ratios_adiabatic_poly",
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+            );
+        }
+
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment dsaDctFrazil = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment dsaDpFrazil = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment dctDpFrazil = arena.allocate(ValueLayout.JAVA_DOUBLE);
-            gswteos_10_h.gsw_frazil_ratios_adiabatic_poly(sa, p, wIh, dsaDctFrazil, dsaDpFrazil, dctDpFrazil);
+            Holder.MH.invokeExact(sa, p, wIh, dsaDctFrazil, dsaDpFrazil, dctDpFrazil);
             return new double[]{
                     dsaDctFrazil.get(ValueLayout.JAVA_DOUBLE, 0),
                     dsaDpFrazil.get(ValueLayout.JAVA_DOUBLE, 0),
                     dctDpFrazil.get(ValueLayout.JAVA_DOUBLE, 0)
             };
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
     }
 
@@ -1323,16 +1851,25 @@ public final class GSW {
      * </ul>
      */
     public double[] frazilPropertiesPotentialPoly(double saBulk, double hPotBulk, double p) {
+        final class Holder {
+            static final MethodHandle MH = voidDowncall(
+                    "gsw_frazil_properties_potential_poly",
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+            );
+        }
         try (Arena arena = Arena.ofConfined()) {
             MemorySegment saFinal = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment ctFinal = arena.allocate(ValueLayout.JAVA_DOUBLE);
             MemorySegment wIhFinal = arena.allocate(ValueLayout.JAVA_DOUBLE);
-            gswteos_10_h.gsw_frazil_properties_potential_poly(saBulk, hPotBulk, p, saFinal, ctFinal, wIhFinal);
+            Holder.MH.invokeExact(saBulk, hPotBulk, p, saFinal, ctFinal, wIhFinal);
             return new double[]{
                     saFinal.get(ValueLayout.JAVA_DOUBLE, 0),
                     ctFinal.get(ValueLayout.JAVA_DOUBLE, 0),
                     wIhFinal.get(ValueLayout.JAVA_DOUBLE, 0)
             };
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
     }
 
@@ -1344,7 +1881,18 @@ public final class GSW {
      * @return gravitational acceleration (m/s²)
      */
     public double grav(double lat, double p) {
-        return gswteos_10_h.gsw_grav(lat, p);
+        final class Holder {
+            static final MethodHandle MH = downcall(
+                    "gsw_grav",
+                    ValueLayout.JAVA_DOUBLE,
+                    ValueLayout.JAVA_DOUBLE, ValueLayout.JAVA_DOUBLE
+            );
+        }
+        try {
+            return (double) Holder.MH.invokeExact(lat, p);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
+        }
     }
 
     /**
@@ -1400,6 +1948,21 @@ public final class GSW {
     }
 
     private double[][] interpSaCt(double[] sa, double[] ct, double[] p, double[] pI, boolean rr68) {
+
+        final class Holder {
+            static final MethodHandle RR68 = voidDowncall(
+                    "gsw_rr68_interp_sa_ct",
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                    ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+            );
+
+            static final MethodHandle LINEAR = voidDowncall(
+                    "gsw_linear_interp_sa_ct",
+                    ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                    ValueLayout.ADDRESS, ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS
+            );
+        }
+
         if (sa.length != ct.length || sa.length != p.length) {
             throw new IllegalArgumentException("sa, ct, and p must have the same length");
         }
@@ -1419,12 +1982,14 @@ public final class GSW {
             MemorySegment saISeg = arena.allocate(ValueLayout.JAVA_DOUBLE, pI.length);
             MemorySegment ctISeg = arena.allocate(ValueLayout.JAVA_DOUBLE, pI.length);
             if (rr68) {
-                gswteos_10_h.gsw_rr68_interp_sa_ct(saSeg, ctSeg, pSeg, sa.length, pISeg, pI.length, saISeg, ctISeg);
+                Holder.RR68.invokeExact(saSeg, ctSeg, pSeg, sa.length, pISeg, pI.length, saISeg, ctISeg);
             } else {
-                gswteos_10_h.gsw_linear_interp_sa_ct(saSeg, ctSeg, pSeg, sa.length, pISeg, pI.length, saISeg, ctISeg);
+                Holder.LINEAR.invokeExact(saSeg, ctSeg, pSeg, sa.length, pISeg, pI.length, saISeg, ctISeg);
             }
             MemorySegment.copy(saISeg, ValueLayout.JAVA_DOUBLE, 0, saI, 0, pI.length);
             MemorySegment.copy(ctISeg, ValueLayout.JAVA_DOUBLE, 0, ctI, 0, pI.length);
+        } catch (Throwable ex) {
+            throw new AssertionError("Native call failed", ex);
         }
         if (rr68 && saI[0] == GSW_INVALID_VALUE) {
             Arrays.fill(saI, GSW_INVALID_VALUE);
