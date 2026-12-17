@@ -311,24 +311,24 @@ public class GSWTest {
     @MethodSource("io.nasumilu.gsw.GSWTestData#specvolAlphaBetaCheckSpecVolArguments")
     @DisplayName("Specific volume, thermal expansion & saline contraction coefficient (specvol check)")
     public void specvolAlphaBetaCheckSpecVol(double expected, double sa, double ct, double p, double ca) {
-        double[] results = gsw.specvolAlphaBeta(sa, ct, p);
-        assertFromCalculatedAbsolute(expected, results[0], ca, sa, ct, p);
+        GSW.SpecVolAlphaBeta results = gsw.specvolAlphaBeta(sa, ct, p);
+        assertFromCalculatedAbsolute(expected, results.specvol(), ca, sa, ct, p);
     }
 
     @ParameterizedTest
     @MethodSource("io.nasumilu.gsw.GSWTestData#specvolAlphaBetaCheckAlphaArguments")
     @DisplayName("Specific volume, thermal expansion & saline contraction coefficient (alpha check)")
     public void specvolAlphaBetaCheckAlpaha(double expected, double sa, double ct, double p, double ca) {
-        double[] results = gsw.specvolAlphaBeta(sa, ct, p);
-        assertFromCalculatedAbsolute(expected, results[1], ca, sa, ct, p);
+        GSW.SpecVolAlphaBeta results = gsw.specvolAlphaBeta(sa, ct, p);
+        assertFromCalculatedAbsolute(expected, results.alpha(), ca, sa, ct, p);
     }
 
     @ParameterizedTest
     @MethodSource("io.nasumilu.gsw.GSWTestData#specvolAlphaBetaCheckBetaArguments")
     @DisplayName("Specific volume, thermal expansion & saline contraction coefficient (beta check)")
     public void specvolAlphaBetaCheckBeta(double expected, double sa, double ct, double p, double ca) {
-        double[] results = gsw.specvolAlphaBeta(sa, ct, p);
-        assertFromCalculatedAbsolute(expected, results[2], ca, sa, ct, p);
+        GSW.SpecVolAlphaBeta results = gsw.specvolAlphaBeta(sa, ct, p);
+        assertFromCalculatedAbsolute(expected, results.beta(), ca, sa, ct, p);
     }
 
     @ParameterizedTest
