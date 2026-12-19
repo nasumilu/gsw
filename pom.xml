@@ -6,12 +6,13 @@
 
     <groupId>io.nasumilu</groupId>
     <artifactId>gsw</artifactId>
-    <version>4.0.0</version>
+    <version>5.0.0</version>
 
     <name>Gibbs SeaWater (GSW) Java</name>
     <description>
-        Gibbs SeaWater (GSW) Oceanographic Toolbox, implementing the
-        official TEOS-10 standard (Thermodynamic Equation of Seawater 2010).
+        Java bindings for the Gibbs SeaWater (GSW) Oceanographic Toolbox.
+        Static methods on Salinity, Temperature, Pressure, and Density evaluate
+        the TEOS-10 standard through the bundled GSW-C library.
     </description>
     <url>https://demo.nasumilu.io/gsw/nasumilu.gsw/module-summary.html</url>
     <licenses>
@@ -19,6 +20,16 @@
             <name>MIT License</name>
             <url>https://opensource.org/license/mit</url>
             <distribution>repo</distribution>
+            <comments>This Java binding. Copyright (c) 2026 Nasumilu, LLC.</comments>
+        </license>
+        <license>
+            <name>GSW Oceanographic Toolbox Licence</name>
+            <url>https://github.com/TEOS-10/GSW-C/blob/v3.06.16-0/LICENSE</url>
+            <distribution>repo</distribution>
+            <comments>
+                Bundled GSW-C library. Copyright (c) 2011, SCOR/IAPSO WG127.
+                The licence text is reproduced in the LICENSE file.
+            </comments>
         </license>
     </licenses>
     <developers>
@@ -156,7 +167,11 @@
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${version.maven-surefire-plugin}</version>
                     <configuration>
-                        <argLine>--enable-native-access=nasumilu.gsw</argLine>
+                        <argLine>
+                            --enable-native-access=nasumilu.gsw
+                            --add-reads nasumilu.gsw=org.junit.jupiter.api,org.junit.jupiter.params
+                            --add-opens nasumilu.gsw/io.nasumilu.gsw=org.junit.platform.commons
+                        </argLine>
                     </configuration>
                 </plugin>
 
@@ -182,6 +197,7 @@
                     <outputDirectory>${project.basedir}/docs</outputDirectory>
                     <windowtitle>GSW Java ${project.version}</windowtitle>
                     <doctitle>GSW Java ${project.version}</doctitle>
+                    <excludePackageNames>io.nasumilu.gsw.internal</excludePackageNames>
                 </configuration>
                 <executions>
                     <execution>

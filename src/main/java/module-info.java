@@ -14,16 +14,18 @@ import org.jspecify.annotations.NullMarked;
  *
  * <p>
  * The toolbox implements the Thermodynamic Equation of Seawater 2010 (TEOS-10).
- * This module publishes the seawater and frazil-ice routines as
- * {@link io.nasumilu.gsw.GSW}. Downcalls to the native {@code gsw_*} symbols
- * stay inside that class and are not exported. Humid-air routines from the
- * upstream toolbox are not part of this module.
+ * This module publishes the seawater routines as static methods on
+ * {@link io.nasumilu.gsw.Salinity}, {@link io.nasumilu.gsw.Temperature},
+ * {@link io.nasumilu.gsw.Pressure}, and {@link io.nasumilu.gsw.Density}.
+ * The first use of those methods loads the bundled GSW-C library and
+ * calls the native {@code gsw_*} symbols.
+ * Humid-air routines from the upstream toolbox are outside this module.
  *
  * <h2>Required modules</h2>
  *
  * <ul>
- *   <li>{@code java.logging} — {@code io.nasumilu.gsw.GSW} logs native-library
- *       extraction and shutdown cleanup at {@code INFO}.</li>
+ *   <li>{@code java.logging} — native-library extraction and shutdown
+ *       cleanup are logged at {@code INFO}.</li>
  *   <li>{@code org.jspecify} — this module is
  *       {@link org.jspecify.annotations.NullMarked null-marked}. Reference
  *       arguments and return values of the exported API do not accept or
@@ -33,11 +35,12 @@ import org.jspecify.annotations.NullMarked;
  * <h2>Native library</h2>
  *
  * <p>
- * The first {@link io.nasumilu.gsw.GSW#GSW() GSW} constructor extracts the
- * bundled GSW-C shared library for the running operating system and CPU
- * architecture and loads it with {@link System#load(String)}. Later
- * constructors reuse that load. A JVM shutdown hook deletes the extracted
- * temporary file.
+ * The first call into {@link io.nasumilu.gsw.Salinity},
+ * {@link io.nasumilu.gsw.Temperature}, {@link io.nasumilu.gsw.Pressure}, or
+ * {@link io.nasumilu.gsw.Density} extracts the bundled GSW-C shared library
+ * for the running operating system and CPU architecture and loads it with
+ * {@link System#load(String)}. Later calls reuse that load. A JVM shutdown
+ * hook deletes the extracted temporary file.
  *
  * <p>
  * The library is a classpath resource under {@code /native/gsw/}. The directory
@@ -61,22 +64,25 @@ import org.jspecify.annotations.NullMarked;
  * <h2>Example</h2>
  *
  * <pre>{@code
- * var gsw = new GSW();
+ * import io.nasumilu.gsw.Density;
+ * import io.nasumilu.gsw.Pressure;
+ * import io.nasumilu.gsw.Salinity;
+ * import io.nasumilu.gsw.Temperature;
+ *
  * double sp = 36.2;   // Practical Salinity
  * double t = 26.5;    // in-situ temperature (°C, ITS-90)
  * double z = -100;    // height (m); negative in the ocean
  * double lng = -85.0; // longitude (decimal degrees)
  * double lat = 25.0;  // latitude (decimal degrees, north positive)
  *
- * double p = gsw.pFromZ(z, lat);          // sea pressure (dbar)
- * double sa = gsw.saFromSP(sp, p, lng, lat); // Absolute Salinity (g/kg)
- * double ct = gsw.ctFromT(sa, t, p);      // Conservative Temperature (°C)
- * double ssp = gsw.soundSpeed(sa, ct, p); // sound speed (m/s)
+ * double p = Pressure.pFromZ(z, lat);             // sea pressure (dbar)
+ * double sa = Salinity.saFromSP(sp, p, lng, lat); // Absolute Salinity (g/kg)
+ * double ct = Temperature.ctFromT(sa, t, p);      // Conservative Temperature (°C)
+ * double ssp = Density.soundSpeed(sa, ct, p);     // sound speed (m/s)
  * }</pre>
  *
  * <p>
- * Units, the {@link io.nasumilu.gsw.GSW#GSW_INVALID_VALUE invalid-value sentinel},
- * and a catalogue of every public method are in the
+ * Units and a catalogue of every public method are in the
  * {@link io.nasumilu.gsw package description}.
  *
  * <h2>Licenses</h2>
@@ -85,7 +91,10 @@ import org.jspecify.annotations.NullMarked;
  * This binding is released under the MIT License. The bundled GSW-C library is
  * Copyright (c) 2011, SCOR/IAPSO WG127, under a 3-clause BSD-style license.
  *
- * @see io.nasumilu.gsw.GSW
+ * @see io.nasumilu.gsw.Salinity
+ * @see io.nasumilu.gsw.Temperature
+ * @see io.nasumilu.gsw.Pressure
+ * @see io.nasumilu.gsw.Density
  * @see <a href="https://www.teos-10.org/software.htm">GSW Oceanographic Toolbox</a>
  * @since 1.0
  */

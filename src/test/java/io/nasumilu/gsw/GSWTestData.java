@@ -13,7 +13,7 @@ public class GSWTestData {
 
     private static final Logger LOG = Logger.getLogger(GSWTestData.class.getName());
 
-    /// Test data for [GSW#ptFromCt(double, double)]
+    /// Test data for [Temperature#ptFromCt(double, double)]
     public static Stream<Arguments> ptFromCtArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
@@ -24,7 +24,7 @@ public class GSWTestData {
 
     }
 
-    /// Test data for [GSW#spFromC(double, double, double)]
+    /// Test data for [Salinity#spFromC(double, double, double)]
     public static Stream<Arguments> spFromCArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
@@ -34,7 +34,7 @@ public class GSWTestData {
                 .onClose(() -> closer(data));
     }
 
-    /// Test data for [GSW#soundSpeed(double, double, double)]
+    /// Test data for [Density#soundSpeed(double, double, double)]
     public static Stream<Arguments> soundSpeedArguments() {
 
         var data = open();
@@ -45,7 +45,7 @@ public class GSWTestData {
                 .onClose(() -> closer(data));
     }
 
-    /// Test data for [GSW#ctFromT(double, double, double)]
+    /// Test data for [Temperature#ctFromT(double, double, double)]
     public static Stream<Arguments> ctFromTArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
@@ -55,7 +55,7 @@ public class GSWTestData {
                 .onClose(() -> closer(data));
     }
 
-    /// Test data for [GSW#deltaSaFromSp(double, double, double, double)]
+    /// Test data for [Salinity#deltaSaFromSp(double, double, double, double)]
     public static Stream<Arguments> deltaSAFromSPArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
@@ -66,7 +66,7 @@ public class GSWTestData {
                 .onClose(() -> closer(data));
     }
 
-    /// Test data for [GSW#cFromSp(double, double, double)]
+    /// Test data for [Salinity#cFromSp(double, double, double)]
     public static Stream<Arguments> cFromSpArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
@@ -76,7 +76,7 @@ public class GSWTestData {
                 .onClose(() -> closer(data));
     }
 
-    /// Test data for [GSW#spFromSk(double)]
+    /// Test data for [Salinity#spFromSk(double)]
     public static Stream<Arguments> spFromSkArguments() {
         var data = open();
         return new GSWTestDataSpliterator.Builder(data)
